@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UTM 48N OCR → Google Earth & Google Map</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 24px;
+      color: #111827;
+    }
+    .card {
+      max-width: 720px;
+      margin: 0 auto 20px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: #374151;
+      margin-bottom: 4px;
+      margin-top: 10px;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    button {
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .btn-ocr { background: #1d4ed8; }
+    .btn-earth { background: #15803d; } /* ១- បេតុងពណ៌បៃតង: Google Earth */
+    .btn-map { background: #2563eb; }   /* ២- បេតុងពណ៌ខៀវ: Google Map */
+    .status {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #4b5563;
+    }
+    .latlon {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>ថតរូប X &amp; Y → Google Earth</h2>
+    <input type="file" id="fileInput" accept="image/*" />
+    <button type="button" class="btn-ocr" id="ocrBtn">អាននិយាមកា (OCR)</button>
+    <div class="status" id="statusText">រង់ចាំជ្រើសរូបភាព...</div>
+  </div>
+
+  <div class="card">
+    <h3>ផ្ទៀងផ្ទាត់មុនបញ្ជូន</h3>
+
+    <label for="nameInput">ឈ្មោះទីតាំង</label>
+    <input type="text" id="nameInput" value="ទីតាំងដី" />
+
+    <div class="grid">
+      <div>
+        <label for="xInput">X (Easting)</label>
+        <input type="number" step="any" id="xInput" placeholder="ឧ. 378360" />
+      </div>
+      <div>
+        <label for="yInput">Y (Northing)</label>
+        <input type="number" step="any" id="yInput" placeholder="ឧ. 1477308" />
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label for="zoneInput">Zone</label>
+        <input type="number" id="zoneInput" value="48" />
+      </div>
+      <div>
+        <label for="areaInput">ក្រឡាផ្ទៃ (m²)</label>
+        <input type="text" id="areaInput" placeholder="ឧ. 303m²" />
+      </div>
+    </div>
+
+    <div class="latlon" id="latlonText">Lat/Lon: -</div>
+
+    <!-- ១- បេតុងពណ៌បៃតង -->
+    <button type="button" class="btn-earth" id="earthBtn">Google Earth</button>
+
+    <!-- ២- បេតុងពណ៌ខៀវ -->
+    <button type="button" class="btn-map" id="mapBtn">Google Map</button>
+  </div>
+
+  <script>
+    let currentLat = null;
+    let currentLon = null;
+
+    const fileInput = document.getElementById("fileInput");
+    const ocrBtn = document.getElementById("ocrBtn");
+    const statusText = document.getElementById("statusText");
+    const nameInput = document.getElementById("nameInput");
+    const xInput = document.getElementById("xInput");
+    const yInput = document.getElementById("yInput");
+    const zoneInput = document.getElementById("zoneInput");
+    const areaInput = document.getElementById("areaInput");
+    const latlonText = document.getElementById("latlonText");
+    const earthBtn = document.getElementById("earthBtn");
+    const mapBtn = document.getElementById("mapBtn");
+
+    function updateLatLonDisplay() {
+      if (currentLat !== null && currentLon !== null && !Number.isNaN(currentLat) && !Number.isNaN(currentLon)) {
+        latlonText.textContent = `Lat/Lon: ${currentLat.toFixed(6)}, ${currentLon.toFixed(6)}`;
+      } else {
+        latlonText.textContent = "Lat/Lon: -";
+      }
+    }
+
+    // គណនា UTM -> Lat/Lon នៅ client ជា backup បើអ្នកវាយ X, Y ដោយដៃ
+    function utmToLatLonFallback(x, y, zone = 48, hemisphere = "N") {
+      const a = 6378137.0;
+      const f = 1 / 298.257223563;
+      const k0 = 0.9996;
+      const e2 = f * (2 - f);
+      const ep2 = e2 / (1 - e2);
+
+      const xAdj = x - 500000.0;
+      const yAdj = hemisphere.toUpperCase() === "S" ? y - 10000000.0 : y;
+
+      const M = yAdj / k0;
+      const mu = M / (a * (1 - e2 / 4 - (3 * e2 * e2) / 64 - (5 * e2 ** 3) / 256));
+
+      const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+      const phi1 =
+        mu +
+        ((3 * e1) / 2 - (27 * e1 ** 3) / 32) * Math.sin(2 * mu) +
+        ((21 * e1 ** 2) / 16 - (55 * e1 ** 4) / 32) * Math.sin(4 * mu) +
+        ((151 * e1 ** 3) / 96) * Math.sin(6 * mu);
+
+      const N1 = a / Math.sqrt(1 - e2 * Math.sin(phi1) ** 2);
+      const T1 = Math.tan(phi1) ** 2;
+      const C1 = ep2 * Math.cos(phi1) ** 2;
+      const R1 = (a * (1 - e2)) / (1 - e2 * Math.sin(phi1) ** 2) ** 1.5;
+      const D = xAdj / (N1 * k0);
+
+      const latRad =
+        phi1 -
+        ((N1 * Math.tan(phi1)) / R1) *
+          (D ** 2 / 2 -
+            ((5 + 3 * T1 + 10 * C1 - 4 * C1 ** 2 - 9 * ep2) * D ** 4) / 24 +
+            ((61 + 90 * T1 + 298 * C1 + 45 * T1 ** 2 - 252 * ep2 - 3 * C1 ** 2) * D ** 6) / 720);
+
+      const lon0Rad = ((zone - 1) * 6 - 180 + 3) * (Math.PI / 180);
+      const lonRad =
+        lon0Rad +
+        (D -
+          ((1 + 2 * T1 + C1) * D ** 3) / 6 +
+          ((5 - 2 * C1 + 28 * T1 - 3 * C1 ** 2 + 8 * ep2 + 24 * T1 ** 2) * D ** 5) / 120) /
+          Math.cos(phi1);
+
+      return {
+        lat: (latRad * 180) / Math.PI,
+        lon: (lonRad * 180) / Math.PI,
+      };
+    }
+
+    function ensureLatLon() {
+      if (currentLat !== null && currentLon !== null) {
+        return { lat: currentLat, lon: currentLon };
+      }
+      const x = parseFloat(xInput.value);
+      const y = parseFloat(yInput.value);
+      const zone = parseInt(zoneInput.value || "48", 10);
+      if (Number.isNaN(x) || Number.isNaN(y)) {
+        return null;
+      }
+      const res = utmToLatLonFallback(x, y, zone, "N");
+      currentLat = res.lat;
+      currentLon = res.lon;
+      updateLatLonDisplay();
+      return res;
+    }
+
+    ocrBtn.addEventListener("click", async () => {
+      const file = fileInput.files[0];
+      if (!file) {
+        statusText.textContent = "សូមជ្រើសរូបភាពជាមុនសិន។";
+        return;
+      }
+
+      statusText.textContent = "កំពុងអានរូបភាព...";
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const res = await fetch("/api/ocr", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          statusText.textContent = `កំហុស OCR: ${data.detail || res.status}`;
+          return;
+        }
+
+        if (data.x !== null && data.x !== undefined) xInput.value = data.x;
+        if (data.y !== null && data.y !== undefined) yInput.value = data.y;
+        if (data.zone) zoneInput.value = data.zone;
+        if (data.area_m2) areaInput.value = data.area_m2;
+
+        if (data.lat !== null && data.lon !== null) {
+          currentLat = Number(data.lat);
+          currentLon = Number(data.lon);
+        } else {
+          ensureLatLon();
+        }
+        updateLatLonDisplay();
+        statusText.textContent = "អានរូបភាពរួចរាល់។";
+      } catch (err) {
+        statusText.textContent = `មិនអាចភ្ជាប់ /api/ocr: ${err.message}`;
+      }
+    });
+
+    // ១- បេតុងពណ៌បៃតង: បង្កើត & ទាញ KML ដើម្បីបើកក្នុងកម្មវិធី Google Earth (Windows) មាន Pin
+    earthBtn.addEventListener("click", async () => {
+      const coords = ensureLatLon();
+      if (!coords) {
+        alert("សូមមាន X និង Y ជាមុនសិន។");
+        return;
+      }
+
+      const x = parseFloat(xInput.value);
+      const y = parseFloat(yInput.value);
+      const zone = parseInt(zoneInput.value || "48", 10);
+      const name = (nameInput.value || "ទីតាំងដី").trim();
+      const area_m2 = (areaInput.value || "").trim();
+
+      const res = await fetch("/api/kml", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          x: Number.isNaN(x) ? 0 : x,
+          y: Number.isNaN(y) ? 0 : y,
+          zone: Number.isNaN(zone) ? 48 : zone,
+          hemisphere: "N",
+          name,
+          area_m2,
+        }),
+      });
+
+      if (!res.ok) {
+        alert("មិនអាចបង្កើត KML បានទេ។");
+        return;
+      }
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "land_location.kml";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+// ២- បេតុងពណ៌ខៀវ: បើក Google Map ដោយចាប់ Pin តាម Lat/Lon សុទ្ធ (មិនលាយឈ្មោះ)
+mapBtn.addEventListener("click", () => {
+  const coords = ensureLatLon();
+  if (!coords) {
+    alert("សូមមាន X និង Y ជាមុនសិន។");
+    return;
+  }
+  const lat = Number(coords.lat).toFixed(6);
+  const lon = Number(coords.lon).toFixed(6);
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+  window.open(mapUrl, "_blank", "noopener,noreferrer");
+});
+  </script>
+</body>
+</html>
