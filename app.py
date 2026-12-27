@@ -17,12 +17,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ត្រូវកំណត់ GEMINI_API_KEY ក្នុង Environment Variable
-api_key = os.environ.get("GEMINI_API_KEY")
-if not api_key:
-    raise RuntimeError("Missing GEMINI_API_KEY environment variable.")
+# Gemini client is initialized only when OCR is requested.
+# This allows Render to start the web service and bind its PORT even
+# before the API key is configured.
+client = None
 
-client = genai.Client(api_key=api_key)
+def get_gemini_client():
+    global client
+    if client is None:
+        api_key = os.environ.get("GEMINI_API_KEY")
+        if not api_key:
+            raise HTTPException(
+                status_code=503,
+                detail="Missing GEMINI_API_KEY. សូមកំណត់ API key ក្នុង Render Environment."
+            )
+        client = genai.Client(api_key=api_key)
+    return client
 
 
 class CoordinatePayload(BaseModel):
@@ -54,7 +64,12 @@ def _clean_number(value):
 
 @app.get("/")
 def home():
-    return FileResponse("index.html")
+    return FileResponse(os.path.join(os.path.dirname(__file__), "index.html"))
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 
 
 @app.post("/api/ocr")
@@ -76,7 +91,8 @@ async def extract_coordinates(file: UploadFile = File(...)):
 """
 
     try:
-        response = client.models.generate_content(
+        gemini = get_gemini_client()
+        response = gemini.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=[
                 types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
