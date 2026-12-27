@@ -3,6 +3,7 @@ import os
 from fastapi import FastAPI, File, Form, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, FileResponse
+from fastapi.staticfiles import StaticFiles
 from google import genai
 from google.genai import types
 from pydantic import BaseModel
@@ -10,6 +11,9 @@ from pyproj import Transformer
 from xml.sax.saxutils import escape
 
 app = FastAPI(title="UTM 48N OCR to KML")
+
+# បម្រើរូបភាព និង Static Files ពី Folder assets
+app.mount("/assets", StaticFiles(directory="assets"), name="assets")
 
 app.add_middleware(
     CORSMiddleware,
