@@ -7,6 +7,7 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel
 from pyproj import Transformer
+from xml.sax.saxutils import escape
 
 app = FastAPI(title="UTM 48N OCR to KML")
 
