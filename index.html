@@ -267,13 +267,19 @@
       }
 
       const earthUrl = `https://earth.google.com/web/search/${lat.toFixed(6)},${lon.toFixed(6)}`;
-      const newTab = window.open(earthUrl, "_blank");
-      if (newTab) {
-        statusText.textContent = "បានបើក Google Earth Web នៅ Tab ថ្មី តាមទីតាំងដែលបានជ្រើស។";
-      } else {
-        statusText.textContent = "Browser បានទប់ស្កាត់ New Tab។ សូមអនុញ្ញាត Pop-ups សម្រាប់គេហទំព័រនេះ។";
-        alert("សូមអនុញ្ញាត Pop-ups សម្រាប់គេហទំព័រនេះ រួចចុច Google Earth ម្តងទៀត។");
-      }
+
+      // Use a native anchor so iOS Safari handles opening the new tab itself.
+      // This avoids window.open() and keeps the OCR app tab untouched.
+      const earthLink = document.createElement("a");
+      earthLink.href = earthUrl;
+      earthLink.target = "_blank";
+      earthLink.rel = "noopener noreferrer";
+      earthLink.style.display = "none";
+      document.body.appendChild(earthLink);
+      earthLink.click();
+      earthLink.remove();
+
+      statusText.textContent = "កំពុងបើក Google Earth Web នៅ Tab ថ្មី តាមទីតាំងដែលបានជ្រើស។";
     });
 
 // ២- បេតុងពណ៌ខៀវ: បើក Google Map ដោយចាប់ Pin តាម Lat/Lon សុទ្ធ (មិនលាយឈ្មោះ)
