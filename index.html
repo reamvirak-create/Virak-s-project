@@ -50,6 +50,7 @@ input:focus{border-color:#5c9ae7;box-shadow:0 0 0 3px #2877d51c}
 .map-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
 .map-btn{min-height:72px;border:0;border-radius:19px;color:#fff;font-size:19px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px}
 .map-btn svg{width:45px;height:45px;flex:0 0 auto;filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
+.map-brand-icon{width:42px;height:42px;flex:0 0 auto;object-fit:contain;border-radius:11px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
 .earth{background:linear-gradient(120deg,#07952d,#08762b)}
 .maps{background:linear-gradient(120deg,#176bed,#0751c7)}
 @media(max-width:520px){
@@ -61,13 +62,16 @@ input:focus{border-color:#5c9ae7;box-shadow:0 0 0 3px #2877d51c}
  .hero-copy p{font-size:14px} .card{padding:12px;border-radius:20px}
  .upload-zone{grid-template-columns:38px minmax(0,1fr) minmax(104px,.9fr);gap:7px;padding:9px;min-height:104px}
  .upload-symbol{height:54px;padding-right:5px} .upload-symbol svg{width:38px;height:38px} .upload-trigger{font-size:10.5px;padding:11px 7px;gap:5px;white-space:normal}
- .upload-trigger svg{width:17px;height:17px} .upload-hint{font-size:9px;line-height:1.35} .file-panel{grid-column:auto;border-left:1px solid #d4e1f0;border-top:0;padding:5px 0 5px 7px;justify-content:flex-start;gap:5px}
+ .upload-trigger-text{display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.choose-file-en{display:block;font-size:.82em;font-weight:600;opacity:.92;margin-top:2px}
+.upload-trigger svg{width:17px;height:17px} .upload-hint{font-size:9px;line-height:1.35} .file-panel{grid-column:auto;border-left:1px solid #d4e1f0;border-top:0;padding:5px 0 5px 7px;justify-content:flex-start;gap:5px}
  .file-thumb{width:30px;height:34px} .file-name{font-size:10px} .file-check{width:20px;height:20px;font-size:12px} .clear-file{width:22px;height:22px} .ocr-btn{min-height:62px;font-size:18px}
  .result-title{font-size:20px;margin-bottom:8px} .field-label{margin:7px 0 3px;font-size:14px} input[type=text],input[type=number]{height:46px;font-size:17px}
  .grid{gap:8px} .latlon{gap:7px;margin-top:12px;padding:8px 10px} .globe{font-size:22px}
  .copy-notice{min-height:8px;margin-top:2px}
  .copy-btn{font-size:12px;padding:6px 8px;min-height:38px}
  .map-actions{gap:9px;margin-top:12px} .map-btn{min-height:58px;font-size:14px;gap:6px} .map-btn svg{width:32px;height:32px}
+.map-brand-icon{width:32px;height:32px;border-radius:9px}
 }
 </style>
 </head>
@@ -90,11 +94,11 @@ input:focus{border-color:#5c9ae7;box-shadow:0 0 0 3px #2877d51c}
     <div class="upload-main">
       <label class="upload-trigger" for="fileInput">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-        ជ្រើសរើសរូបភាព (Choose File)
+        <span class="upload-trigger-text">ជ្រើសរើសរូបភាព<span class="choose-file-en">(Choose File)</span></span>
       </label>
       <span class="upload-hint">JPG / PNG • ជ្រើសរើសរូបភាពនិយាមកា</span>
     </div>
-    <div class="file-panel" id="filePanel" hidden>
+    <div class="file-panel" id="filePanel">
       <img class="file-thumb" id="fileThumb" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='52'%3E%3Crect width='48' height='52' fill='%23e6edf5'/%3E%3C/svg%3E">
       <div class="file-details"><div class="file-name" id="fileName">មិនទាន់មានឯកសារ</div></div>
       <span class="file-check" id="fileCheck" hidden>✓</span>
@@ -109,8 +113,6 @@ input:focus{border-color:#5c9ae7;box-shadow:0 0 0 3px #2877d51c}
 </section>
 <section class="card">
   <h2 class="result-title"><span class="pin">📍</span> លទ្ធផលកំណត់ទីតាំង</h2>
-  <label class="field-label" for="nameInput">ឈ្មោះទីតាំង</label>
-  <input type="text" id="nameInput" placeholder="បញ្ចូលឈ្មោះទីតាំង">
   <div class="grid">
     <div><label class="field-label" for="xInput">⊙ X (Easting)</label><input type="number" step="any" id="xInput" placeholder="បញ្ចូល X (Easting)"></div>
     <div><label class="field-label" for="yInput">⊙ Y (Northing)</label><input type="number" step="any" id="yInput" placeholder="បញ្ចូល Y (Northing)"></div>
@@ -130,27 +132,11 @@ input:focus{border-color:#5c9ae7;box-shadow:0 0 0 3px #2877d51c}
   <div class="copy-notice" id="copyNotice"></div>
   <div class="map-actions">
     <button type="button" class="map-btn earth" id="earthBtn">
-      <svg viewBox="0 0 48 48" aria-hidden="true">
-      <defs><linearGradient id="earthOcean" x1="8" y1="4" x2="40" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#8AD8FF"/><stop offset=".48" stop-color="#1685D8"/><stop offset="1" stop-color="#0751A8"/></linearGradient><clipPath id="earthClip"><circle cx="24" cy="24" r="21"/></clipPath></defs>
-      <circle cx="24" cy="24" r="22" fill="#EAF7FF"/>
-      <circle cx="24" cy="24" r="20" fill="url(#earthOcean)"/>
-      <g clip-path="url(#earthClip)">
-        <path d="M8 12l5-5 7 1 2 4-4 3-1 5-5 1-4-4zM25 8l6-3 7 4 1 5-5 2-2 5-5-2-2-5-4-2z" fill="#F7FCFF"/>
-        <path d="M4 27l7-3 5 2 2 5-4 4-1 7-7-3-4-6zM22 27l5-4 6 2 4 6-4 7-7 3-3-7z" fill="#D9F3FF"/>
-        <path d="M-2 31c9-7 16-7 24-1 8 6 17 6 28-1v10c-10 8-20 8-30 2-8-5-14-4-22 2z" fill="#0B68C5" opacity=".75"/>
-      </g><circle cx="24" cy="24" r="20.5" fill="none" stroke="#fff" stroke-width="1.3"/>
-    </svg>
+      <img class="map-brand-icon" src="assets/google-earth-app-icon.png" alt="">
       Google Earth
     </button>
     <button type="button" class="map-btn maps" id="mapBtn">
-      <svg viewBox="0 0 48 48" aria-hidden="true">
-      <path d="M24 2.8C13.1 2.8 5.5 10.6 5.5 21c0 12.7 18.5 25 18.5 25S42.5 33.7 42.5 21C42.5 10.6 34.9 2.8 24 2.8z" fill="#fff" stroke="#E6EDF5" stroke-width="1"/>
-      <path d="M24 7.2c-7.4 0-12.1 5.3-12.1 12.1 0 5.4 4.8 12.2 9 17.3l4.3-6.2 4.1-7.1c4.3-7.4 2.3-16.1-5.3-16.1z" fill="#34A853"/>
-      <path d="M24 7.2c7.4 0 12.1 5.3 12.1 12.1 0 4.1-2.8 8.9-6.1 13.3l-6-9.1c-3.7-5.6-6.1-13.5 0-16.3z" fill="#4285F4"/>
-      <path d="M11.9 19.3c0-6.8 4.7-12.1 12.1-12.1-4.4 2.2-5.2 7.7-2.3 12.5l4.1 6.7-4.6 6.9c-4.4-5.3-9.3-12.2-9.3-14z" fill="#FBBC04"/>
-      <path d="M24 7.2c-7.4 0-12.1 5.3-12.1 12.1 0 2.8 1.6 6.1 3.8 9.4l6.4-9.8c2.9-4.5 3.5-9.2 1.9-11.7z" fill="#EA4335"/>
-      <circle cx="24" cy="19.3" r="5.2" fill="#fff"/><circle cx="24" cy="19.3" r="3.1" fill="#4285F4"/>
-    </svg>
+      <img class="map-brand-icon" src="assets/google-maps-app-icon.png" alt="">
       Google Map
     </button>
   </div>
@@ -164,7 +150,6 @@ input:focus{border-color:#5c9ae7;box-shadow:0 0 0 3px #2877d51c}
     const fileInput = document.getElementById("fileInput");
     const ocrBtn = document.getElementById("ocrBtn");
     const statusText = document.getElementById("statusText");
-    const nameInput = document.getElementById("nameInput");
     const xInput = document.getElementById("xInput");
     const yInput = document.getElementById("yInput");
     const zoneInput = document.getElementById("zoneInput");
@@ -360,7 +345,7 @@ mapBtn.addEventListener("click", () => {
     fileInput.addEventListener("change", () => {
       const file = fileInput.files && fileInput.files[0];
       fileNameEl.textContent = file ? file.name : "មិនទាន់មានឯកសារ";
-      filePanelEl.hidden = !file;
+      filePanelEl.hidden = false;
       fileCheckEl.hidden = !file;
       clearFileBtn.hidden = !file;
       if (file) {
@@ -369,17 +354,17 @@ mapBtn.addEventListener("click", () => {
         fileThumbEl.src = objectUrl;
         fileThumbEl.dataset.objectUrl = objectUrl;
       } else {
-        fileThumbEl.removeAttribute("src");
+        fileThumbEl.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='52'%3E%3Crect width='48' height='52' rx='5' fill='%23e6edf5'/%3E%3C/svg%3E";
       }
     });
 
     clearFileBtn.addEventListener("click", () => {
       fileInput.value = "";
       fileNameEl.textContent = "មិនទាន់មានឯកសារ";
-      filePanelEl.hidden = true;
+      filePanelEl.hidden = false;
       fileCheckEl.hidden = true;
       clearFileBtn.hidden = true;
-      fileThumbEl.removeAttribute("src");
+      fileThumbEl.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='52'%3E%3Crect width='48' height='52' rx='5' fill='%23e6edf5'/%3E%3C/svg%3E";
       if (fileThumbEl.dataset.objectUrl) URL.revokeObjectURL(fileThumbEl.dataset.objectUrl);
       delete fileThumbEl.dataset.objectUrl;
       statusText.textContent = "បានលុបរូបភាពដែលបានជ្រើស។";
