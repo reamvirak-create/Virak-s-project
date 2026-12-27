@@ -250,10 +250,9 @@
       }
     });
 
-    // បង្កើត KML មាន Placemark។ កម្មវិធី OCR នៅផ្ទាំងដើមដដែល មិនត្រូវ redirect ទេ។
-    // Windows: បើកឯកសារ KML ដែលបានទាញយក ដើម្បីឱ្យ Google Earth Pro បើកតាម file association។
-    // iPhone: បើក Files > Downloads > Share > Google Earth (ត្រូវដំឡើង App ជាមុន)។
-    earthBtn.addEventListener("click", async () => {
+    // បើក Google Earth Web ក្នុង New Tab ដោយប្រើ Lat/Lon។
+    // មិនបង្កើត ឬ Download KML ហើយ Tab របស់ OCR App នៅដដែល។
+    earthBtn.addEventListener("click", () => {
       const coords = ensureLatLon();
       if (!coords) {
         alert("សូមមាន X និង Y ជាមុនសិន។");
@@ -262,46 +261,18 @@
 
       const lat = Number(coords.lat);
       const lon = Number(coords.lon);
-      const x = Number.parseFloat(xInput.value);
-      const y = Number.parseFloat(yInput.value);
-      const zone = Number.parseInt(zoneInput.value || "48", 10);
-      if (![lat, lon, x, y, zone].every(Number.isFinite)) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
         alert("កូអរដោនេមិនត្រឹមត្រូវទេ។ សូមពិនិត្យ X និង Y ម្តងទៀត។");
         return;
       }
 
-      const originalText = earthBtn.textContent;
-      earthBtn.disabled = true;
-      earthBtn.textContent = "កំពុងបង្កើត KML...";
-      try {
-        const response = await fetch("/api/kml", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            x, y, zone, hemisphere: "N",
-            name: nameInput.value.trim() || "ទីតាំងដី",
-            area_m2: areaInput.value.trim()
-          })
-        });
-        if (!response.ok) {
-          const detail = await response.text();
-          throw new Error(detail || `HTTP ${response.status}`);
-        }
-        const blob = await response.blob();
-        const objectUrl = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = objectUrl;
-        link.download = "land_location.kml";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-        statusText.textContent = "បានបង្កើត KML មាន Drop Pin រួចរាល់។ បើក land_location.kml ដើម្បីមើលក្នុង Google Earth Pro។";
-      } catch (err) {
-        alert(`មិនអាចបង្កើត KML បានទេ: ${err.message}`);
-      } finally {
-        earthBtn.disabled = false;
-        earthBtn.textContent = originalText;
+      const earthUrl = `https://earth.google.com/web/search/${lat.toFixed(6)},${lon.toFixed(6)}`;
+      const newTab = window.open(earthUrl, "_blank");
+      if (newTab) {
+        statusText.textContent = "បានបើក Google Earth Web នៅ Tab ថ្មី តាមទីតាំងដែលបានជ្រើស។";
+      } else {
+        statusText.textContent = "Browser បានទប់ស្កាត់ New Tab។ សូមអនុញ្ញាត Pop-ups សម្រាប់គេហទំព័រនេះ។";
+        alert("សូមអនុញ្ញាត Pop-ups សម្រាប់គេហទំព័រនេះ រួចចុច Google Earth ម្តងទៀត។");
       }
     });
 
