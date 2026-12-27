@@ -17,22 +17,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Gemini client is initialized only when OCR is requested.
-# This allows Render to start the web service and bind its PORT even
-# before the API key is configured.
-client = None
+# ត្រូវកំណត់ GEMINI_API_KEY ក្នុង Environment Variable
+api_key = os.environ.get("GEMINI_API_KEY")
+if not api_key:
+    raise RuntimeError("Missing GEMINI_API_KEY environment variable.")
 
-def get_gemini_client():
-    global client
-    if client is None:
-        api_key = os.environ.get("GEMINI_API_KEY")
-        if not api_key:
-            raise HTTPException(
-                status_code=503,
-                detail="Missing GEMINI_API_KEY. សូមកំណត់ API key ក្នុង Render Environment."
-            )
-        client = genai.Client(api_key=api_key)
-    return client
+client = genai.Client(api_key=api_key)
 
 
 class CoordinatePayload(BaseModel):
@@ -64,12 +54,7 @@ def _clean_number(value):
 
 @app.get("/")
 def home():
-    return FileResponse(os.path.join(os.path.dirname(__file__), "index.html"))
-
-
-@app.get("/health")
-def health():
-    return {"status": "ok"}
+    return FileResponse("index.html")
 
 
 @app.post("/api/ocr")
@@ -91,8 +76,7 @@ async def extract_coordinates(file: UploadFile = File(...)):
 """
 
     try:
-        gemini = get_gemini_client()
-        response = gemini.models.generate_content(
+        response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=[
                 types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
@@ -151,26 +135,39 @@ async def extract_coordinates(file: UploadFile = File(...)):
 @app.post("/api/kml")
 async def generate_kml(payload: CoordinatePayload):
     lat, lon = utm_to_latlon(payload.x, payload.y, payload.zone, payload.hemisphere)
-    desc = (
+    safe_name = escape(payload.name or "ទីតាំងដី")
+    desc = escape(
         f"UTM {payload.zone}{payload.hemisphere}: X={payload.x}, Y={payload.y}"
         + (f" | Area: {payload.area_m2}" if payload.area_m2 else "")
     )
 
-    kml = f"""<?xml version="1.0" encoding="UTF-8"?>
+    # A visible red Google Earth placemark plus a camera target at the exact coordinate.
+    kml = f'''<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>
+    <name>{safe_name}</name>
+    <Style id="locationPin">
+      <IconStyle><scale>1.2</scale><Icon><href>http://maps.google.com/mapfiles/kml/pushpin/red-pushpin.png</href></Icon></IconStyle>
+    </Style>
     <Placemark>
-      <name>{payload.name}</name>
+      <name>{safe_name}</name>
       <description>{desc}</description>
-      <Point>
-        <coordinates>{lon},{lat},0</coordinates>
-      </Point>
+      <styleUrl>#locationPin</styleUrl>
+      <LookAt>
+        <longitude>{lon:.8f}</longitude>
+        <latitude>{lat:.8f}</latitude>
+        <altitude>0</altitude>
+        <range>500</range>
+        <tilt>0</tilt>
+        <heading>0</heading>
+      </LookAt>
+      <Point><coordinates>{lon:.8f},{lat:.8f},0</coordinates></Point>
     </Placemark>
   </Document>
 </kml>
-"""
+'''
     return Response(
         content=kml,
         media_type="application/vnd.google-earth.kml+xml",
         headers={"Content-Disposition": 'attachment; filename="land_location.kml"'},
-)
+    )
