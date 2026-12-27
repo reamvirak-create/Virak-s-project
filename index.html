@@ -144,6 +144,42 @@ input:focus{border-color:#5c9ae7;box-shadow:0 0 0 3px #2877d51c}
   .latlon{grid-template-columns:18px minmax(0,1fr);}
   .copy-btn{grid-column:2;justify-self:start;}
 }
+
+
+/* v3 refinement: compact single-row upload, clearer key icons, pointer cursors. */
+.upload-trigger,.ocr-btn,.copy-btn,.map-btn,.clear-file{cursor:pointer;}
+@media (hover:hover) and (pointer:fine){
+  .ocr-btn,.map-btn,.upload-trigger,.copy-btn,.clear-file{transition:filter .15s ease,transform .15s ease,box-shadow .15s ease;}
+  .ocr-btn:hover,.map-btn:hover,.upload-trigger:hover,.copy-btn:hover,.clear-file:hover{filter:brightness(1.06);transform:translateY(-1px);}
+  .ocr-btn:active,.map-btn:active,.upload-trigger:active,.copy-btn:active,.clear-file:active{transform:translateY(0);}
+}
+@media (max-width:520px){
+  /* Keep choose-file and selected filename on one horizontal row. */
+  .upload-zone{grid-template-columns:36px minmax(0,1fr) minmax(88px,.78fr);column-gap:7px;row-gap:0;align-items:center;}
+  .upload-symbol{grid-column:1;grid-row:1;height:48px;border-right:1px solid #c1d8f1;padding-right:5px;}
+  .upload-main{grid-column:2;grid-row:1;}
+  .file-panel{grid-column:3;grid-row:1;display:flex;align-items:center;min-width:0;min-height:0;border-left:1px solid #d4e1f0;border-top:0;padding:4px 0 4px 6px;gap:4px;}
+  .file-thumb{width:26px;height:29px;}
+  .file-name{font-size:9px;line-height:1.15;overflow-wrap:anywhere;}
+  .file-check{width:18px;height:18px;font-size:11px;}
+  .clear-file{width:20px;height:20px;font-size:16px;}
+  .upload-trigger{font-size:11px;padding:8px 7px;gap:4px;}
+  .upload-hint{font-size:9px;line-height:1.2;}
+  /* Enlarge the most useful visual cues without enlarging the whole layout. */
+  .upload-symbol svg{width:38px;height:38px;}
+  .result-title .pin{font-size:25px;}
+  .globe{font-size:23px;}
+  .map-brand-icon{width:34px;height:34px;border-radius:9px;}
+  .map-btn{gap:6px;font-size:12px;}
+}
+@media (max-width:360px){
+  .upload-zone{grid-template-columns:31px minmax(0,1fr) minmax(78px,.72fr);gap:5px;padding:7px;}
+  .file-panel{gap:3px;padding-left:4px;}
+  .file-thumb{width:22px;height:25px;}
+  .file-name{font-size:8px;}
+  .map-brand-icon{width:30px;height:30px;}
+}
+
 </style>
 </head>
 <body>
